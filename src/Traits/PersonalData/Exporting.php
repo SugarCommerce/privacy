@@ -57,9 +57,12 @@ trait Exporting {
 		$rows  = is_iterable( $found ) ? array_values( is_array( $found ) ? $found : iterator_to_array( $found, false ) ) : array();
 		$data  = array();
 
-		foreach ( $rows as $index => $row ) {
-			$row   = self::row( $row );
-			$pairs = self::pairs( $group, $row );
+		foreach ( $rows as $index => $given ) {
+			// Columns are read from an array. A callable is handed that array
+			// and, second, the row as `find` gave it -- a row object, with its
+			// methods.
+			$row   = self::row( $given );
+			$pairs = self::pairs( $group, $row, $given );
 
 			if ( array() === $pairs ) {
 				continue;
@@ -69,7 +72,7 @@ trait Exporting {
 				'group_id'          => $group['group_id'],
 				'group_label'       => $group['label'],
 				'group_description' => $group['description'],
-				'item_id'           => $key . '-' . self::item_id( $group['item_id'], $row, $page . '-' . $index ),
+				'item_id'           => $key . '-' . self::item_id( $group['item_id'], $row, $page . '-' . $index, $given ),
 				'data'              => $pairs,
 			);
 		}
@@ -90,11 +93,12 @@ trait Exporting {
 	 * @since 1.0.0
 	 *
 	 * @param array<string, mixed>    $group The group.
-	 * @param array<array-key, mixed> $row   The row.
+	 * @param array<array-key, mixed> $row   The row, as an array.
+	 * @param mixed                   $given The row as `find` gave it.
 	 *
 	 * @return list<array{name: string, value: string}>
 	 */
-	private static function pairs( array $group, array $row ): array {
+	private static function pairs( array $group, array $row, mixed $given = null ): array {
 		$pairs = array();
 
 		if ( array() === $group['fields'] ) {
@@ -115,12 +119,53 @@ trait Exporting {
 		$columns = array_change_key_case( $row );
 
 		foreach ( $group['fields'] as $column => $field ) {
-			$value = null === $field['value'] ? ( $columns[ strtolower( $column ) ] ?? null ) : ( $field['value'] )( $row );
+			if ( null !== $field['pairs'] ) {
+				array_push( $pairs, ...self::named( ( $field['pairs'] )( $row, $given ?? $row ) ) );
+				continue;
+			}
+
+			$value = null === $field['value'] ? ( $columns[ strtolower( $column ) ] ?? null ) : ( $field['value'] )( $row, $given ?? $row );
 			$text  = $field['consent'] ? Consent::of( $value )->label() : self::text( $value );
 
 			if ( '' !== $text ) {
 				$pairs[] = array(
 					'name'  => $field['label'],
+					'value' => $text,
+				);
+			}
+		}
+
+		return $pairs;
+	}
+
+	/**
+	 * What a `pairs` callable returned, as name/value pairs.
+	 *
+	 * A list of `name` and `value` arrays, which may share a name -- two
+	 * entries in a log in the same second -- or name => value. A pair with
+	 * no name or nothing to show is left out, as a field is.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $given What the callable returned.
+	 *
+	 * @return list<array{name: string, value: string}>
+	 */
+	private static function named( mixed $given ): array {
+		$pairs = array();
+
+		foreach ( is_iterable( $given ) ? $given : array() as $name => $value ) {
+			if ( is_array( $value ) && array_key_exists( 'name', $value ) ) {
+				$name  = $value['name'];
+				$value = $value['value'] ?? null;
+			}
+
+			$name = is_scalar( $name ) ? trim( (string) $name ) : '';
+			$text = self::text( $value );
+
+			if ( '' !== $name && '' !== $text ) {
+				$pairs[] = array(
+					'name'  => $name,
 					'value' => $text,
 				);
 			}
@@ -181,12 +226,13 @@ trait Exporting {
 	 * @param mixed                   $item_id  A column or a callable.
 	 * @param array<array-key, mixed> $row      The row.
 	 * @param string                  $fallback Its place, when it has no id.
+	 * @param mixed                   $given    The row as `find` gave it.
 	 *
 	 * @return string
 	 */
-	private static function item_id( mixed $item_id, array $row, string $fallback ): string {
+	private static function item_id( mixed $item_id, array $row, string $fallback, mixed $given = null ): string {
 		$value = ! is_string( $item_id ) && is_callable( $item_id )
-			? $item_id( $row )
+			? $item_id( $row, $given ?? $row )
 			: ( array_change_key_case( $row )[ strtolower( (string) $item_id ) ] ?? null );
 
 		return is_scalar( $value ) && '' !== (string) $value ? (string) $value : $fallback;

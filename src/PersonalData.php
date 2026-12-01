@@ -114,10 +114,15 @@ final class PersonalData {
 	 *                      to the rows on that page (arrays or objects). No
 	 *                      `find`, no exporter.
 	 * - `fields`           (array) Column => label, or column => array with
-	 *                      `label`, and `value` (a callable given the row) or
-	 *                      `consent` (true to show Yes, No or Not asked). Only
-	 *                      these are exported. Without it every column is,
-	 *                      under its own name, minus `redact`.
+	 *                      `label`, and `value` (a callable given the row as
+	 *                      an array, then as `find` returned it) or
+	 *                      `consent` (true to show Yes, No or Not asked), or
+	 *                      `pairs`: a callable, given the row as `value` is,
+	 *                      to a list of `name` and `value` arrays (or name =>
+	 *                      value), each its own line, for facts whose names
+	 *                      are the row's own (a log, one line per entry).
+	 *                      Only these are exported. Without it every column
+	 *                      is, under its own name, minus `redact`.
 	 * - `redact`           (list<string>) Columns never exported, when
 	 *                      `fields` is not given.
 	 * - `item_id`          (string|callable) The column, or a callable given
@@ -267,13 +272,13 @@ final class PersonalData {
 	}
 
 	/**
-	 * Fields as column => array{label, value, consent}.
+	 * Fields as column => array{label, value, consent, pairs}.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param array<array-key, mixed> $fields As given.
 	 *
-	 * @return array<string, array{label: string, value: callable|null, consent: bool}>
+	 * @return array<string, array{label: string, value: callable|null, consent: bool, pairs: callable|null}>
 	 */
 	private static function fields( array $fields ): array {
 		$clean = array();
@@ -285,6 +290,7 @@ final class PersonalData {
 				'label'   => is_scalar( $field['label'] ?? null ) && '' !== (string) $field['label'] ? (string) $field['label'] : (string) $column,
 				'value'   => isset( $field['value'] ) && is_callable( $field['value'] ) ? $field['value'] : null,
 				'consent' => ! empty( $field['consent'] ),
+				'pairs'   => isset( $field['pairs'] ) && is_callable( $field['pairs'] ) ? $field['pairs'] : null,
 			);
 		}
 

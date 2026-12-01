@@ -420,4 +420,113 @@ final class PersonalDataTest extends TestCase {
 		$this->assertSame( 'No', Consent::No->label() );
 		$this->assertSame( Tally::NOTHING, Tally::summary( array() ) );
 	}
+
+	/**
+	 * A field's callable is handed the row as an array, and second as `find`
+	 * gave it: an object keeps its methods.
+	 */
+	public function test_a_callable_is_given_the_row_as_found(): void {
+		$row = new class() {
+			public int $id     = 4;
+			public string $ip  = '203.0.113.7';
+
+			public function place(): string {
+				return 'Lisbon, Portugal';
+			}
+		};
+
+		$export = ( new PersonalData( 'shop', 'Shop' ) )->add(
+			'events',
+			array(
+				'label'   => 'Events',
+				'find'    => static fn (): array => array( $row ),
+				'fields'  => array(
+					'ip'    => 'Address',
+					'place' => array(
+						'label' => 'Where',
+						'value' => static fn ( array $columns, object $event ): string => $event->place(),
+					),
+				),
+				'item_id' => static fn ( array $columns, object $event ): string => 'e' . $event->id,
+			)
+		)->export( 'events', 'ada@example.test', 1 );
+
+		$this->assertSame(
+			array(
+				array( 'name' => 'Address', 'value' => '203.0.113.7' ),
+				array( 'name' => 'Where', 'value' => 'Lisbon, Portugal' ),
+			),
+			$export['data'][0]['data']
+		);
+		$this->assertSame( 'events-e4', $export['data'][0]['item_id'] );
+	}
+
+	/**
+	 * A field's `pairs` callable is a line for each of the row's own
+	 * entries, named as they are, a name used twice included; one with
+	 * nothing to say leaves the row out, as a blank field does.
+	 */
+	public function test_pairs_are_lines_named_by_the_row(): void {
+		$rows = array(
+			array(
+				'id'  => 1,
+				'log' => array(
+					array( 'at' => '2026-11-01 10:00:00', 'what' => 'activate' ),
+					array( 'at' => '2026-11-01 10:00:00', 'what' => 'check' ),
+				),
+			),
+			array(
+				'id'  => 2,
+				'log' => array(),
+			),
+		);
+
+		$export = ( new PersonalData( 'shop', 'Shop' ) )->add(
+			'checks',
+			array(
+				'label'  => 'Checks',
+				'find'   => static fn (): array => $rows,
+				'fields' => array(
+					'id'  => 'Check',
+					'log' => array(
+						'pairs' => static fn ( array $row ): array => array_merge(
+							array() === $row['log'] ? array() : array( 'Seen' => count( $row['log'] ) ),
+							array_map(
+								static fn ( array $entry ): array => array(
+									'name'  => $entry['at'],
+									'value' => array( 'what' => $entry['what'] ),
+								),
+								$row['log']
+							),
+							array( 'Empty' => '' )
+						),
+					),
+				),
+			)
+		)->export( 'checks', 'ada@example.test', 1 );
+
+		$this->assertSame(
+			array(
+				array( 'name' => 'Check', 'value' => '1' ),
+				array( 'name' => 'Seen', 'value' => '2' ),
+				array( 'name' => '2026-11-01 10:00:00', 'value' => '{"what":"activate"}' ),
+				array( 'name' => '2026-11-01 10:00:00', 'value' => '{"what":"check"}' ),
+			),
+			$export['data'][0]['data']
+		);
+		$this->assertSame( array( 'name' => 'Check', 'value' => '2' ), $export['data'][1]['data'][0] );
+		$this->assertCount( 1, $export['data'][1]['data'] );
+
+		// Only pairs, and none to give: no item at all.
+		$alone = ( new PersonalData( 'shop' ) )->add(
+			'checks',
+			array(
+				'label'  => 'Checks',
+				'find'   => static fn (): array => array( array( 'id' => 3 ) ),
+				'fields' => array( 'log' => array( 'pairs' => static fn (): array => array() ) ),
+			)
+		)->export( 'checks', 'ada@example.test', 1 );
+
+		$this->assertSame( array(), $alone['data'] );
+	}
 }

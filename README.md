@@ -74,6 +74,13 @@ the export until somebody adds it here. A field is a label, or an array with a
 `fields`, every column is exported under its own name except those in
 `redact`, which fails open — prefer the allow-list.
 
+A `value` or `item_id` callable is given the row as an array and, second, as `find` returned it, so a row
+object's own methods can say what to export.
+
+A field with `pairs` in place of `value` is a callable given the row the same way that returns several lines — a list
+of `name` and `value` arrays, or name => value — for facts named by the row itself, such as a log with a line per
+entry. A name can repeat; a line with nothing in it is left out.
+
 Columns match whatever their case. Booleans read Yes and No, a nested value is
 JSON, and a field with nothing in it is left out rather than shown blank.
 
