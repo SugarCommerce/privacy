@@ -25,6 +25,7 @@ consent that is never "no" when nobody asked.
 * Let an add-on add its own tables to the same export through a filter
 * Find an address in a pending email or webhook payload, in any case and as `json_encode()` wrote it
 * Strip every address out of a bounce or an upstream error before it is stored
+* Take the buyer out of a stored webhook payload by key, at any depth, and write it back as it came
 * Record who an erasure was for as a short keyed digest, and what it did as "2 orders, 1 licences"
 
 ## Installation
@@ -115,6 +116,26 @@ escaped capital included. It does not normalise Unicode. `strip()` is looser
 than an address validator on purpose: a false positive costs a word of an
 error message, a miss keeps an address nobody can find to erase.
 
+## A stored payload
+
+A webhook kept after it is handled -- to stop the same event twice, to replay
+it -- needs its ids and amounts, not who the buyer was. Their details are
+anywhere in the tree, so these go by key at any depth:
+
+```php
+use SugarCommerce\Privacy\Redact;
+
+$kept = Redact::json( $body, array( 'customer_details', 'billing_details', 'email', 'name' ) );
+$data = Redact::deep( $decoded, array( 'email' ), '***' );   // arrays and stdClass
+```
+
+A key on the list is replaced whatever it holds -- a whole object or list
+included, which `array_walk_recursive()` misses -- with `[redacted]`
+(`Redact::MARK`) or the mark you pass. Keys match whole, in any case. Null
+stays null. `json()` writes back with slashes, Unicode and `1.0` as they came,
+and `{}` still `{}`; what is not a JSON object or array comes back untouched.
+`deep()` copies rather than writes into the objects it is given.
+
 ## The audit row
 
 ```php
@@ -150,6 +171,7 @@ saying it was done.
   whatever their case
 * A blank address is never looked up: export and erase answer with nothing rather than ask `find` or `erase` for ''
 * A queued payload is found however JSON wrote the address in it -- escaped slashes, escaped Unicode, an escaped capital
+* `Redact::deep()` and `json()` replace a listed key's whole value, nested objects and lists included, not just its leaves
 * `Mentions::strip()` costs what reading the text costs, on a host without PCRE's JIT too
 * The audit row names nobody: a pseudonym is keyed with the site's salt, and refuses to run with no key at all
 * Consent reads yes only for exactly 1, '1' or true, and "not asked" is never shown as no
