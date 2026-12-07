@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\Privacy\Traits\PersonalData;
 
 /**
- * Trait Erasing
- *
  * What a group's `erase` returns, as removed, retained, messages and
  * done.
  *

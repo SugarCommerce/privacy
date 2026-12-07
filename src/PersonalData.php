@@ -17,8 +17,6 @@ use SugarCommerce\Privacy\Traits\PersonalData\Erasing;
 use SugarCommerce\Privacy\Traits\PersonalData\Exporting;
 
 /**
- * Class PersonalData
- *
  * WordPress answers an export or erasure request under Tools by calling an
  * exporter and an eraser for every group of data each plugin holds, a page
  * at a time, and each has its own array shape to return. Written by hand

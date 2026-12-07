@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\Privacy\Models;
 
 /**
- * Enum Consent
- *
  * Consent is stored as 1, 0 or null, and the null is the one that matters:
  * "not asked" is not "no". An export that prints it as "no" tells the
  * person they declined something they were never offered; one that prints

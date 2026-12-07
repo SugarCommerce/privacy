@@ -18,8 +18,6 @@ use SugarCommerce\Privacy\Redact;
 use Stringable;
 
 /**
- * Trait Exporting
- *
  * The rows a group's `find` returns, as the name/value pairs an export
  * shows: only the fields named, or every column but the redacted.
  *

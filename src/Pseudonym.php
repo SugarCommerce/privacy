@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\Privacy;
 
 /**
- * Class Pseudonym
- *
  * An audit trail of erasures that kept the addresses would undo every one
  * of them. One that kept nothing could not show that a second request was
  * for the same person. The start of a keyed hash of the address does both:

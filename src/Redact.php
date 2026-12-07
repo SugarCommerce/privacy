@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\Privacy;
 
 /**
- * Class Redact
- *
  * An access request is answered with everything held about a person — and
  * the easy mistake is handing it over with `SELECT *`. Some columns in
  * those rows must not leave: a download token is a credential that works

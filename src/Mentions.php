@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\Privacy;
 
 /**
- * Class Mentions
- *
  * An erasure that cleans the tables and leaves the queues is not one. A
  * pending email, a webhook waiting to retry, a logged payload — each can
  * carry the address being erased, and none has a column to find it by.

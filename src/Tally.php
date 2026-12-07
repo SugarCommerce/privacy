@@ -13,8 +13,6 @@ declare( strict_types=1 );
 namespace SugarCommerce\Privacy;
 
 /**
- * Class Tally
- *
  * The audit row for an erasure has to say what was done without saying who
  * to. Counts by kind do that: "2 orders, 1 licenses — ticket 4411" is a
  * record an operator can stand behind, and names nobody.
